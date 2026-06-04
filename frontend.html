@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ARIA — Autonomous Research Intelligence Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0A0A0F;--bg2:#12121A;--bg3:#1A1A28;--blue:#00B4FF;--purple:#8B5CF6;--purple2:#6D28D9;--text:#E2E8F0;--text2:#94A3B8;--glow-blue:0 0 15px rgba(0,180,255,.3);--glow-purple:0 0 15px rgba(139,92,246,.3);--radius:12px}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex}
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bg3);border-radius:10px}
+
+.sidebar{width:280px;background:var(--bg2);border-right:1px solid rgba(139,92,246,.15);display:flex;flex-direction:column;flex-shrink:0;transition:transform .3s}
+.sidebar-header{padding:24px 20px;border-bottom:1px solid rgba(255,255,255,.06)}
+.logo{display:flex;align-items:center;gap:10px;margin-bottom:20px}
+.logo-icon{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--blue),var(--purple));display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono';font-weight:700;font-size:14px;color:#fff;box-shadow:var(--glow-blue)}
+.logo-text{font-size:20px;font-weight:700;background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.logo-sub{font-size:10px;color:var(--text2);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+.new-chat-btn{width:100%;padding:12px;background:transparent;border:1px solid rgba(0,180,255,.3);border-radius:var(--radius);color:var(--text);font-family:'Inter';font-size:13px;font-weight:500;cursor:pointer;transition:all .3s;display:flex;align-items:center;justify-content:center;gap:8px}
+.new-chat-btn:hover{background:rgba(0,180,255,.08);border-color:var(--blue);box-shadow:var(--glow-blue)}
+.history-area{flex:1;overflow-y:auto;padding:12px}
+.history-group{margin-bottom:8px}
+.history-group-title{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;padding:8px 12px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;user-select:none}
+.history-group-title:hover{color:var(--text)}
+.history-group-title::after{content:'▾';font-size:10px;transition:transform .2s}
+.history-group.collapsed .history-group-title::after{transform:rotate(-90deg)}
+.history-group.collapsed .history-items{display:none}
+.history-item{padding:10px 12px;border-radius:8px;font-size:12.5px;color:var(--text2);cursor:pointer;transition:all .2s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:8px}
+.history-item:hover{background:rgba(255,255,255,.04);color:var(--text)}
+.history-item.active{background:rgba(0,180,255,.08);color:var(--blue);border-left:2px solid var(--blue)}
+.history-item .hi-icon{font-size:14px;flex-shrink:0}
+
+.main{flex:1;display:flex;flex-direction:column;min-width:0}
+.chat-header{padding:16px 24px;border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;justify-content:space-between}
+.chat-header h2{font-size:15px;font-weight:600}
+.menu-btn{display:none;background:none;border:none;color:var(--text);font-size:20px;cursor:pointer}
+.chat-area{flex:1;overflow-y:auto;padding:24px;display:flex;flex-direction:column;gap:16px;position:relative}
+.empty-state{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;opacity:.6}
+.empty-state .es-icon{font-size:48px}
+.empty-state p{font-size:14px;color:var(--text2);max-width:360px;text-align:center;line-height:1.6}
+
+.msg{display:flex;gap:12px;animation:fadeIn .4s ease;max-width:85%}
+.msg.user{align-self:flex-end;flex-direction:row-reverse}
+.msg-avatar{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;font-weight:600}
+.msg.user .msg-avatar{background:linear-gradient(135deg,#0066CC,var(--blue));color:#fff}
+.msg.assistant .msg-avatar{background:linear-gradient(135deg,var(--purple2),var(--purple));color:#fff}
+.msg.error .msg-avatar{background:linear-gradient(135deg,#991B1B,#DC2626);color:#fff}
+.msg-body{display:flex;flex-direction:column;gap:4px}
+.msg-bubble{padding:14px 18px;border-radius:var(--radius);font-size:13.5px;line-height:1.7;white-space:pre-wrap;word-break:break-word}
+.msg.user .msg-bubble{background:rgba(0,180,255,.1);border:1px solid rgba(0,180,255,.2);box-shadow:var(--glow-blue);border-top-right-radius:4px}
+.msg.assistant .msg-bubble{background:var(--bg3);border:1px solid rgba(139,92,246,.15);border-top-left-radius:4px}
+.msg.error .msg-bubble{background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.3);border-top-left-radius:4px;color:#FCA5A5}
+.msg-meta{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text2);padding:0 4px;flex-wrap:wrap}
+.msg.user .msg-meta{justify-content:flex-end}
+.agent-badge{background:rgba(139,92,246,.15);color:var(--purple);padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;font-family:'JetBrains Mono'}
+.agent-arrow{color:var(--text2);font-size:9px}
+.confidence-label{background:rgba(0,180,255,.1);color:var(--blue);padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;font-family:'JetBrains Mono'}
+
+.clarification-card{background:linear-gradient(135deg,rgba(139,92,246,.08),rgba(0,180,255,.05));border:1px solid rgba(139,92,246,.25);border-radius:var(--radius);padding:18px;margin:4px 0;animation:fadeIn .4s ease;max-width:85%}
+.clarification-card h4{font-size:13px;color:var(--purple);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.clarification-card p{font-size:12.5px;color:var(--text2);margin-bottom:14px;line-height:1.5}
+.clarify-input-wrap{display:flex;gap:8px}
+.clarify-input{flex:1;padding:10px 14px;background:rgba(0,0,0,.3);border:1px solid rgba(139,92,246,.2);border-radius:8px;color:var(--text);font-family:'Inter';font-size:13px;outline:none;transition:border .3s}
+.clarify-input:focus{border-color:var(--purple)}
+.clarify-send{padding:10px 16px;background:var(--purple);border:none;border-radius:8px;color:#fff;font-size:12px;font-weight:600;cursor:pointer;transition:all .3s}
+.clarify-send:hover{box-shadow:var(--glow-purple)}
+
+.typing-indicator{display:flex;align-items:center;gap:12px;padding:8px 0;animation:fadeIn .3s}
+.typing-dots{display:flex;gap:4px}
+.typing-dots span{width:7px;height:7px;background:var(--purple);border-radius:50%;animation:pulse 1.4s infinite}
+.typing-dots span:nth-child(2){animation-delay:.2s}
+.typing-dots span:nth-child(3){animation-delay:.4s}
+.typing-label{font-size:11px;color:var(--text2);font-family:'JetBrains Mono'}
+
+.input-area{padding:16px 24px 20px;border-top:1px solid rgba(255,255,255,.06)}
+.input-wrap{display:flex;gap:10px;align-items:flex-end}
+.input-wrap textarea{flex:1;padding:14px 16px;background:var(--bg2);border:1px solid rgba(255,255,255,.08);border-radius:var(--radius);color:var(--text);font-family:'Inter';font-size:13.5px;resize:none;outline:none;min-height:48px;max-height:120px;transition:border .3s;line-height:1.5}
+.input-wrap textarea:focus{border-color:var(--blue);box-shadow:0 0 0 2px rgba(0,180,255,.1)}
+.send-btn{width:48px;height:48px;border-radius:var(--radius);background:linear-gradient(135deg,var(--blue),var(--purple));border:none;color:#fff;font-size:18px;cursor:pointer;transition:all .3s;flex-shrink:0;display:flex;align-items:center;justify-content:center}
+.send-btn:hover{box-shadow:0 0 20px rgba(0,180,255,.4),0 0 40px rgba(139,92,246,.2);transform:scale(1.05)}
+.send-btn:disabled{opacity:.4;cursor:default;transform:none;box-shadow:none}
+.input-footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:0 4px}
+.char-count{font-size:10px;color:var(--text2);font-family:'JetBrains Mono'}
+.powered{font-size:10px;color:var(--text2);letter-spacing:.5px}
+
+.sidebar-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9}
+
+.offline-banner{background:rgba(220,38,38,.15);border:1px solid rgba(220,38,38,.3);color:#FCA5A5;padding:12px 18px;border-radius:var(--radius);font-size:12.5px;display:flex;justify-content:space-between;align-items:center;animation:fadeIn .4s;margin-bottom:8px}
+.offline-banner button{background:none;border:none;color:#FCA5A5;cursor:pointer;font-size:16px;padding:0 4px}
+.status-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px}
+.status-dot.online{background:#22C55E;box-shadow:0 0 6px rgba(34,197,94,.5)}
+.status-dot.offline{background:#EF4444;box-shadow:0 0 6px rgba(239,68,68,.5)}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes pulse{0%,100%{opacity:.3;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+
+@media(max-width:768px){
+  .sidebar{position:fixed;left:0;top:0;bottom:0;z-index:10;transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .sidebar-overlay.show{display:block}
+  .menu-btn{display:block}
+  .msg{max-width:95%}
+}
+</style>
+</head>
+<body>
+
+<div class="sidebar-overlay" id="overlay" onclick="toggleSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">
+      <div class="logo-icon">A</div>
+      <div><div class="logo-text">ARIA</div><div class="logo-sub">Research Intelligence</div></div>
+    </div>
+    <button class="new-chat-btn" onclick="newChat()"><span>＋</span> New Chat</button>
+  </div>
+  <div class="history-area" id="historyArea"></div>
+</aside>
+
+<main class="main">
+  <div class="chat-header">
+    <button class="menu-btn" onclick="toggleSidebar()">☰</button>
+    <h2 id="chatTitle">New Conversation</h2>
+    <span style="font-size:11px;color:var(--text2);display:flex;align-items:center" id="statusLabel"><span class="status-dot offline" id="statusDot"></span><span id="threadLabel"></span></span>
+  </div>
+  <div class="chat-area" id="chatArea">
+    <div class="empty-state" id="emptyState">
+      <div class="es-icon">🔬</div>
+      <p>Ask ARIA anything about a company — financial data, leadership, competitors, market trends. Start with a specific company name for the best results.</p>
+    </div>
+  </div>
+  <div class="input-area">
+    <div class="input-wrap">
+      <textarea id="userInput" placeholder="Ask about any company..." rows="1" onkeydown="handleKey(event)" oninput="autoGrow(this);updateCount()"></textarea>
+      <button class="send-btn" id="sendBtn" onclick="handleSend()" disabled>➤</button>
+    </div>
+    <div class="input-footer">
+      <span class="char-count" id="charCount">0 / 500</span>
+      <span class="powered">Powered by LangGraph · Groq LLaMA 3.1</span>
+    </div>
+  </div>
+</main>
+
+<script>
+const API = 'http://localhost:8000';
+let threads = JSON.parse(localStorage.getItem('aria_threads') || '{}');
+let currentThread = null;
+let backendOnline = false;
+
+// ── API Calls ──
+async function apiChat(threadId, message) {
+  const res = await fetch(`${API}/chat`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ thread_id: threadId, message })
+  });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.detail || `Server error ${res.status}`); }
+  return await res.json();
+}
+async function apiClarify(threadId, message) {
+  const res = await fetch(`${API}/chat/clarify`, {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ thread_id: threadId, message })
+  });
+  if (!res.ok) { const e = await res.json().catch(()=>({})); throw new Error(e.detail || `Server error ${res.status}`); }
+  return await res.json();
+}
+async function apiHistory(threadId) {
+  const res = await fetch(`${API}/history/${threadId}`);
+  if (!res.ok) throw new Error('Failed to load history');
+  return await res.json();
+}
+async function checkBackend() {
+  try {
+    const res = await fetch(`${API}/health`);
+    if (!res.ok) throw new Error();
+    backendOnline = true;
+    document.getElementById('statusDot').className = 'status-dot online';
+  } catch {
+    backendOnline = false;
+    document.getElementById('statusDot').className = 'status-dot offline';
+    showBanner('Backend offline — start the server with: python server.py');
+  }
+}
+function showBanner(msg) {
+  const existing = document.getElementById('offlineBanner');
+  if (existing) existing.remove();
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = 'offline-banner'; div.id = 'offlineBanner';
+  div.innerHTML = `<span>⚠ ${esc(msg)}</span><button onclick="this.parentElement.remove()">✕</button>`;
+  area.prepend(div);
+}
+
+// ── Utils ──
+function uuid(){return 'xxxxxxxx-xxxx-4xxx-yxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&0x3|0x8)).toString(16)})}
+function timeStr(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function dateKey(ts){const d=new Date(ts),now=new Date(),diff=Math.floor((now-d)/86400000);if(diff===0)return'Today';if(diff===1)return'Yesterday';if(diff<7)return'This Week';return'Older'}
+function save(){localStorage.setItem('aria_threads',JSON.stringify(threads))}
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function formatMD(t){return esc(t).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>').replace(/\n/g,'<br>')}
+
+// ── Sidebar ──
+function renderHistory(){
+  const area=document.getElementById('historyArea');
+  const groups={};
+  Object.entries(threads).sort((a,b)=>b[1].ts-a[1].ts).forEach(([id,t])=>{
+    const k=dateKey(t.ts); if(!groups[k])groups[k]=[]; groups[k].push({id,title:t.title});
+  });
+  let html='';
+  for(const g of['Today','Yesterday','This Week','Older']){
+    if(!groups[g])continue;
+    html+=`<div class="history-group"><div class="history-group-title" onclick="this.parentElement.classList.toggle('collapsed')">${g}</div><div class="history-items">`;
+    groups[g].forEach(s=>{html+=`<div class="history-item ${s.id===currentThread?'active':''}" onclick="loadThread('${s.id}')"><span class="hi-icon">💬</span>${esc(s.title)}</div>`});
+    html+='</div></div>';
+  }
+  area.innerHTML=html||'<p style="padding:20px;font-size:12px;color:var(--text2);text-align:center">No conversations yet</p>';
+}
+
+// ── Chat ──
+function newChat(){
+  currentThread=uuid();
+  threads[currentThread]={title:'New Conversation',messages:[],ts:Date.now()};
+  save();renderHistory();renderChat();
+  document.getElementById('chatTitle').textContent='New Conversation';
+  document.getElementById('threadLabel').textContent=currentThread.slice(0,8);
+  toggleSidebar(false);
+}
+function loadThread(id){
+  currentThread=id; renderHistory(); renderChat();
+  document.getElementById('chatTitle').textContent=threads[id].title;
+  document.getElementById('threadLabel').textContent=id.slice(0,8);
+  toggleSidebar(false);
+}
+function renderChat(){
+  const area=document.getElementById('chatArea');
+  const t=threads[currentThread];
+  if(!t||t.messages.length===0){
+    area.innerHTML='<div class="empty-state"><div class="es-icon">🔬</div><p>Ask ARIA anything about a company — financial data, leadership, competitors, market trends.</p></div>';
+    return;
+  }
+  let html='';
+  t.messages.forEach(m=>{
+    if(m.type==='clarification'){
+      html+=`<div class="clarification-card"><h4>⚠ Clarification Needed</h4><p>Your query seems a bit vague. Could you specify a company name and a focused question?</p></div>`;
+    } else if(m.type==='error'){
+      html+=`<div class="msg error"><div class="msg-avatar">!</div><div class="msg-body"><div class="msg-bubble">${esc(m.text)}</div><div class="msg-meta"><span>${m.time||''}</span></div></div></div>`;
+    } else {
+      html+=msgHTML(m);
+    }
+  });
+  area.innerHTML=html;
+  area.scrollTop=area.scrollHeight;
+}
+function msgHTML(m){
+  const isUser=m.type==='user';
+  const avatar=isUser?'U':'A';
+  let badges='';
+  if(!isUser && m.agent_trace && m.agent_trace.length){
+    badges=m.agent_trace.map(a=>`<span class="agent-badge">${esc(a)}</span>`).join('<span class="agent-arrow">→</span>');
+  }
+  let conf='';
+  if(!isUser && m.confidence!=null){
+    conf=`<span class="confidence-label">Confidence: ${m.confidence}/10</span>`;
+  }
+  return `<div class="msg ${m.type}"><div class="msg-avatar">${avatar}</div><div class="msg-body"><div class="msg-bubble">${formatMD(m.text)}</div><div class="msg-meta">${badges}${conf}<span>${m.time||''}</span></div></div></div>`;
+}
+
+function showTyping(){
+  const area=document.getElementById('chatArea');
+  area.insertAdjacentHTML('beforeend','<div class="typing-indicator" id="typingInd"><div class="msg-avatar" style="background:linear-gradient(135deg,var(--purple2),var(--purple));color:#fff;width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600">A</div><div class="typing-dots"><span></span><span></span><span></span></div><div class="typing-label">Agents processing...</div></div>');
+  area.scrollTop=area.scrollHeight;
+}
+function hideTyping(){const el=document.getElementById('typingInd');if(el)el.remove()}
+
+async function handleSend(text){
+  const input=document.getElementById('userInput');
+  const msg=text||input.value.trim();
+  if(!msg)return;
+  if(!currentThread)newChat();
+  input.value='';autoGrow(input);updateCount();
+  const t=threads[currentThread];
+  if(t.messages.length===0) t.title=msg.slice(0,40)+(msg.length>40?'...':'');
+  t.messages.push({type:'user',text:msg,time:timeStr()});
+  t.ts=Date.now(); save(); renderChat(); renderHistory();
+  document.getElementById('sendBtn').disabled=true;
+  showTyping();
+  try{
+    const res = await apiChat(currentThread, msg);
+    hideTyping();
+    if(res.clarity_status==='needs_clarification'){
+      t.messages.push({type:'clarification',time:timeStr()});
+      save(); renderChat();
+      injectClarifyInput();
+    } else {
+      t.messages.push({type:'assistant',text:res.final_response||'No response generated.',agent_trace:res.agent_trace||[],confidence:res.confidence_score,time:timeStr()});
+      save(); renderChat();
+    }
+  }catch(e){
+    hideTyping();
+    t.messages.push({type:'error',text:'Error: '+e.message,time:timeStr()});
+    save(); renderChat();
+  }
+  document.getElementById('sendBtn').disabled=false;
+}
+
+function injectClarifyInput(){
+  const area=document.getElementById('chatArea');
+  const cards=area.querySelectorAll('.clarification-card');
+  const card=cards[cards.length-1]; if(!card)return;
+  const wrap=document.createElement('div');
+  wrap.className='clarify-input-wrap';
+  wrap.innerHTML='<input class="clarify-input" placeholder="Be more specific..." id="clarifyIn"><button class="clarify-send" id="clarifyBtn">Send</button>';
+  card.appendChild(wrap);
+  const inp=document.getElementById('clarifyIn');
+  inp.focus();
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitClarification()}});
+  document.getElementById('clarifyBtn').addEventListener('click',submitClarification);
+  area.scrollTop=area.scrollHeight;
+}
+
+async function submitClarification(){
+  const inp=document.getElementById('clarifyIn'); if(!inp)return;
+  const val=inp.value.trim(); if(!val)return;
+  const t=threads[currentThread];
+  t.messages.push({type:'user',text:val,time:timeStr()});
+  t.ts=Date.now(); save(); renderChat();
+  showTyping();
+  document.getElementById('sendBtn').disabled=true;
+  try{
+    const res = await apiClarify(currentThread, val);
+    hideTyping();
+    if(res.clarity_status==='needs_clarification'){
+      t.messages.push({type:'clarification',time:timeStr()});
+      save(); renderChat(); injectClarifyInput();
+    } else {
+      t.messages.push({type:'assistant',text:res.final_response||'No response generated.',agent_trace:res.agent_trace||[],confidence:res.confidence_score,time:timeStr()});
+      save(); renderChat();
+    }
+  }catch(e){
+    hideTyping();
+    t.messages.push({type:'error',text:'Error: '+e.message,time:timeStr()});
+    save(); renderChat();
+  }
+  document.getElementById('sendBtn').disabled=false;
+}
+
+// ── Input helpers ──
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();handleSend()}}
+function autoGrow(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,120)+'px'}
+function updateCount(){const v=document.getElementById('userInput').value;document.getElementById('charCount').textContent=v.length+' / 500';document.getElementById('sendBtn').disabled=!v.trim()}
+function toggleSidebar(force){const sb=document.getElementById('sidebar'),ov=document.getElementById('overlay');const open=force!==undefined?force:!sb.classList.contains('open');sb.classList.toggle('open',open);ov.classList.toggle('show',open)}
+
+// ── Init ──
+checkBackend();
+renderHistory();
+if(Object.keys(threads).length>0){const latest=Object.entries(threads).sort((a,b)=>b[1].ts-a[1].ts)[0];loadThread(latest[0])}else{newChat()}
+</script>
+</body>
+</html>
